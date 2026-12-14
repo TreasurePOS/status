@@ -12,6 +12,8 @@ async function check({ id, url }) {
 	try {
 		const res = await fetch(url, {
 			signal: AbortSignal.timeout(TIMEOUT_MS),
+			// A redirect (to a login page, say) must not read as up: it is a 3xx, so not ok.
+			redirect: "manual",
 			cache: "no-store",
 		});
 		const latencyMs = Date.now() - started;
