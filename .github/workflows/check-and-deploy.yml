@@ -1,17 +1,21 @@
 # Lives in the public TreasurePOS/status repo (copied by scripts/status/publish.sh).
-# The repo holds built files and this workflow only, never source.
+# The repo holds built files and this workflow only, never source. The uptime
+# history lives on the `data` branch of this same repo (one commit per check,
+# one JSON file per UTC day), which publish.sh never touches.
 name: Check and deploy
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    # Off the :00 and :05 marks, where GitHub delays and drops scheduled runs most.
+    - cron: "2-59/5 * * * *"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
+# One run at a time, none cancelled: history appends are serial, so none is lost.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -28,13 +32,46 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
+      - name: Load history
+        run: |
+          if git fetch --depth 1 origin data; then
+            git worktree add -B data data FETCH_HEAD
+          else
+            git worktree add --orphan -b data data
+          fi
       - name: Check services
         run: node check.mjs
+      - name: Record the check
+        run: node record.mjs data
+      - name: Save history
+        # A rejected push means another writer got in first: take its tree, record
+        # again (recording is idempotent) and push, never overwrite.
+        run: |
+          cd data
+          git config user.name "Treasure status"
+          git config user.email "status@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git add -A
+            if git diff --cached --quiet; then
+              exit 0
+            fi
+            git commit -q -m "history $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            if git push origin HEAD:data; then
+              exit 0
+            fi
+            git fetch origin data
+            git reset --hard origin/data
+            (cd .. && node record.mjs data)
+          done
+          exit 1
       - name: Assemble site
         run: |
           mkdir _site
           cp -R out/. _site/
           cp services.json status.json .nojekyll _site/
+          # Only valid day files are published; the rest are skipped and logged.
+          node assemble-history.mjs data _site
+          cp data/history-summary.json _site/history-summary.json
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: _site
