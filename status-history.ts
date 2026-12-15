@@ -98,10 +98,12 @@ export function dayState(counts: DayCounts): DayState {
 	if (counts.up + counts.degraded + counts.down === 0) {
 		return "none";
 	}
-	if (counts.down >= MIN_RUN) {
+	// One bad check is a blip beside up checks, but a day with no up check at all is not.
+	const confirmed = (n: number) => n >= MIN_RUN || (n > 0 && counts.up === 0);
+	if (confirmed(counts.down)) {
 		return "down";
 	}
-	return counts.degraded + counts.down >= MIN_RUN ? "degraded" : "up";
+	return confirmed(counts.degraded + counts.down) ? "degraded" : "up";
 }
 
 /** Percent of checks up or degraded, floored to 2 decimals (never 100 with downtime). */

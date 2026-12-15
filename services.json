@@ -1,1 +1,1 @@
-{"services":[{"id":"pos","name":"Point of sale","url":"https://pos.treasurepos.com/api/health"},{"id":"vendor","name":"Vendor portal","url":"https://vendor.treasurepos.com/api/health"},{"id":"admin","name":"Admin portal","url":"https://admin.treasurepos.com/api/health"}]}
+{"services":[{"id":"pos","name":"Point of sale","url":"https://pos.treasurepos.com/api/health"},{"id":"vendor","name":"Vendor portal","url":"https://vendor.treasurepos.com/api/health"}]}
