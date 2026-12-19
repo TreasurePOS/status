@@ -1,0 +1,1 @@
+{"version":1,"day":"2026-12-19","checks":[{"checkedAt":"2026-12-19T01:18:51.691Z","services":[{"id":"pos","state":"up","latencyMs":2808},{"id":"vendor","state":"up","latencyMs":277}]}]}
