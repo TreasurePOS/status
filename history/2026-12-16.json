@@ -1,1 +1,0 @@
-{"version":1,"day":"2026-12-16","checks":[{"checkedAt":"2026-12-16T08:55:29.028Z","services":[{"id":"pos","state":"up","latencyMs":1570},{"id":"vendor","state":"up","latencyMs":1893}]},{"checkedAt":"2026-12-16T19:13:00.543Z","services":[{"id":"pos","state":"up","latencyMs":5013},{"id":"vendor","state":"up","latencyMs":407}]}]}
