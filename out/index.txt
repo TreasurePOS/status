@@ -1,25 +1,28 @@
 1:"$Sreact.fragment"
-2:I[6669,[],""]
-3:"static/chunks/993-e4e13f5704b3aa11.js"
-4:"static/chunks/737-3c8be43c2efadb07.js"
-5:"static/chunks/app/error-cdab814820771e0b.js"
-6:I[2656,["993","$3","737","$4","39","$5"],"default"]
-7:I[7049,[],""]
-9:I[7956,[],"ClientPageRoot"]
-a:"static/chunks/app/page-1819aa80fbe8f239.js"
-b:I[6328,["993","$3","737","$4","974","$a"],"default"]
-e:I[656,[],"OutletBoundary"]
-f:"$Sreact.suspense"
-11:"ViewportBoundary"
-12:I[656,[],"$11"]
-14:"MetadataBoundary"
+2:"static/chunks/511-77765a2a71d4c770.js"
+3:"static/chunks/79-30751cd1eb60e8d8.js"
+4:"static/chunks/app/layout-dcdcf76a83312a55.js"
+5:I[8301,["511","$2","79","$3","177","$4"],"ThemeProvider"]
+6:I[6669,[],""]
+7:"static/chunks/164-12ac2beb3933a7ce.js"
+8:"static/chunks/app/error-4e91bdd020b3f4c6.js"
+9:I[2656,["511","$2","79","$3","164","$7","39","$8"],"default"]
+a:I[7049,[],""]
+c:I[7956,[],"ClientPageRoot"]
+d:"static/chunks/app/page-1289ab134f4188cb.js"
+e:I[6328,["511","$2","79","$3","164","$7","974","$d"],"default"]
+11:I[656,[],"OutletBoundary"]
+12:"$Sreact.suspense"
+14:"ViewportBoundary"
 15:I[656,[],"$14"]
-17:I[847,[],"default",1]
-:HL["/_next/static/css/328e1dd8e9229623.css","style"]
-8:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$L9",null,{"Component":"$b","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@c","$@d"]}}],null,["$","$Le",null,{"children":["$","$f",null,{"name":"Next.MetadataOutlet","children":"$@10"}]}]]}],"p":false,"v":null}}]]
-0:{"P":null,"c":["",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/328e1dd8e9229623.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]],["$","html",null,{"lang":"en","className":"$undefined","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L2",null,{"parallelRouterKey":"children","error":"$6","errorStyles":[],"errorScripts":null,"template":["$","$L7",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]]}],"p":false,"v":null},"c":"$Q8"},"h":{"r":["$","$1","h",{"children":[null,["$","$L12",null,{"children":"$L13"}],["$","$L15",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$f",null,{"name":"Next.Metadata","children":"$L16"}]}],null]}],null]}],"p":false,"v":null}},"m":"$undefined","G":["$17",[]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"evpAa90fuzrjQ_jTLYPIi"}
-c:{}
-d:"$8:0:1:d:r:props:children:0:props:serverProvidedParams:params"
-13:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
-10:null
-16:[["$","title","0",{"children":"Treasure status"}],["$","meta","1",{"name":"description","content":"Current status of the Treasure POS services."}]]
+17:"MetadataBoundary"
+18:I[656,[],"$17"]
+1a:I[847,[],"default",1]
+:HL["/_next/static/css/8f025307dad8b353.css","style"]
+b:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$Lc",null,{"Component":"$e","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@f","$@10"]}}],null,["$","$L11",null,{"children":["$","$12",null,{"name":"Next.MetadataOutlet","children":"$@13"}]}]]}],"p":false,"v":null}}]]
+0:{"P":null,"c":["",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/8f025307dad8b353.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]],["$","html",null,{"lang":"en","className":"$undefined","suppressHydrationWarning":true,"children":["$","body",null,{"children":["$","$L5",null,{"attribute":"class","defaultTheme":"system","enableSystem":true,"children":["$","$L6",null,{"parallelRouterKey":"children","error":"$9","errorStyles":[],"errorScripts":null,"template":["$","$La",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]}]]}],"p":false,"v":null},"c":"$Qb"},"h":{"r":["$","$1","h",{"children":[null,["$","$L15",null,{"children":"$L16"}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$12",null,{"name":"Next.Metadata","children":"$L19"}]}],null]}],null]}],"p":false,"v":null}},"m":"$undefined","G":["$1a",[]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"oHVPM65f4X7E63WdiCWWx"}
+f:{}
+10:"$b:0:1:d:r:props:children:0:props:serverProvidedParams:params"
+16:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+13:null
+19:[["$","title","0",{"children":"Treasure status"}],["$","meta","1",{"name":"description","content":"Current status of the Treasure POS services."}]]

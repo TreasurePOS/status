@@ -13,9 +13,8 @@ import {
 	HISTORY_DIR,
 	HISTORY_SUMMARY_PATH,
 	historyDayFile,
-	parseHistoryCheck,
-	parseHistoryDay,
 } from "./status-history.ts";
+import { parseHistoryCheck, parseHistoryDay } from "./status-history-parse.ts";
 
 const DAY_MS = 86_400_000;
 const dir = process.argv[2];

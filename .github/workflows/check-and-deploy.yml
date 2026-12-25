@@ -4,6 +4,9 @@
 # one JSON file per UTC day), which publish.sh never touches.
 name: Check and deploy
 
+# This is the slow, independent outside check. GitHub often runs the schedule
+# hours late, so the page also reads a live report from the POS app and shows
+# whichever was checked last.
 on:
   schedule:
     # Off the :00 and :05 marks, where GitHub delays and drops scheduled runs most.

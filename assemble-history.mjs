@@ -10,7 +10,8 @@ import {
 	readFileSync,
 } from "node:fs";
 import path from "node:path";
-import { HISTORY_DIR, parseHistoryDay } from "./status-history.ts";
+import { HISTORY_DIR } from "./status-history.ts";
+import { parseHistoryDay } from "./status-history-parse.ts";
 
 const [data, site] = process.argv.slice(2);
 if (!data || !site) {

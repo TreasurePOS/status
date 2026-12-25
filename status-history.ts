@@ -1,13 +1,24 @@
 // Import-free, erasable TypeScript: the public status repo copies this file next
 // to record.mjs and Node runs it as is. Holds only ids, timestamps, states and
-// latency numbers, never free text; readers validate with the parsers below.
+// latency numbers, never free text; readers validate with status-history-parse.ts.
 
 export type HistoryState = "up" | "degraded" | "down";
 export type DayState = HistoryState | "none";
 
+/** Which part of an app's own health answer failed: two booleans, never its text. */
+export interface HealthParts {
+	db: boolean;
+	auth: boolean;
+}
+
 export interface HistoryCheck {
 	checkedAt: string;
-	services: { id: string; state: HistoryState; latencyMs?: number }[];
+	services: {
+		id: string;
+		state: HistoryState;
+		latencyMs?: number;
+		parts?: HealthParts;
+	}[];
 }
 
 export interface HistoryDay {
@@ -25,13 +36,27 @@ export interface HistoryIncident {
 	durationMs: number;
 }
 
+/** Checks that day that were up, degraded and down, in that order. */
+export type DayCountsRow = [up: number, degraded: number, down: number];
+
+export interface HistorySummaryService {
+	id: string;
+	uptimePct: number | null;
+	days: DayState[];
+	counts: DayCountsRow[];
+	/** Median response time per day in ms, null with no timed check. */
+	latencyMs: (number | null)[];
+}
+
 export interface HistorySummary {
 	version: 1;
 	generatedAt: string;
 	startDay: string; // the UTC day of days[0]
-	services: { id: string; uptimePct: number | null; days: DayState[] }[];
+	services: HistorySummaryService[];
 	/** Newest first. */
 	incidents: HistoryIncident[];
+	/** Every check of the last 24 hours, oldest first. */
+	recent: HistoryCheck[];
 }
 
 export type DayCounts = Record<HistoryState, number>;
@@ -39,15 +64,11 @@ export type DayCounts = Record<HistoryState, number>;
 export const HISTORY_DAYS = 90;
 export const HISTORY_DIR = "history";
 export const HISTORY_SUMMARY_PATH = "history-summary.json";
-export const MAX_INCIDENTS = 50;
+export const MAX_INCIDENTS = 500;
 /** Identical checks in a row that make a state real: one failure is a blip. */
 const MIN_RUN = 2;
 
 const DAY_MS = 86_400_000;
-const STATES: readonly string[] = ["up", "degraded", "down"];
-export const DAY_STATES: readonly string[] = [...STATES, "none"];
-const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
-export const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Midnight UTC of `YYYY-MM-DD`, in ms. */
 export const dayStartMs = (day: string): number => {
@@ -113,6 +134,17 @@ export function uptimePct(counts: readonly DayCounts[]): number | null {
 	const available = sum((c) => c.up + c.degraded);
 	const total = sum((c) => c.up + c.degraded + c.down);
 	return total === 0 ? null : Math.floor((available * 10_000) / total) / 100;
+}
+
+/** The middle response time of the timed checks, null when there are none. */
+export function medianLatency(
+	checks: readonly HistoryCheck[],
+	id: string,
+): number | null {
+	const sorted = checks
+		.flatMap((c) => c.services.find((s) => s.id === id)?.latencyMs ?? [])
+		.sort((a, b) => a - b);
+	return sorted[Math.floor((sorted.length - 1) / 2)] ?? null;
 }
 
 type Row = { at: string; state: HistoryState };
@@ -198,7 +230,8 @@ export function deriveIncidents(
 
 /**
  * The 90-day window ending on the UTC day of `now`: a state per service per day,
- * the uptime over the window and the incidents that touched it.
+ * the uptime over the window, the incidents that touched it and the last day's
+ * checks in full.
  */
 export function buildSummary(
 	days: readonly HistoryDay[],
@@ -223,77 +256,18 @@ export function buildSummary(
 				id,
 				uptimePct: uptimePct(counts),
 				days: counts.map(dayState),
+				counts: counts.map((c) => [c.up, c.degraded, c.down]),
+				latencyMs: keys.map((k) =>
+					medianLatency(byDay.get(k)?.checks ?? [], id),
+				),
 			};
 		}),
 		incidents: deriveIncidents(inWindow, ids).slice(0, MAX_INCIDENTS),
+		recent: inWindow
+			.filter((c) => now.getTime() - Date.parse(c.checkedAt) <= DAY_MS)
+			.map((c) => ({
+				checkedAt: c.checkedAt,
+				services: c.services.filter((s) => ids.includes(s.id)),
+			})),
 	};
-}
-
-export const isRecord = (v: unknown): v is Record<string, unknown> =>
-	typeof v === "object" && v !== null && !Array.isArray(v);
-
-export const onlyKeys = (v: Record<string, unknown>, keys: readonly string[]) =>
-	Object.keys(v).every((k) => keys.includes(k));
-
-export const isIso = (v: unknown): v is string =>
-	typeof v === "string" && ISO.test(v) && !Number.isNaN(Date.parse(v));
-
-/** Shape of a stored id: removed services stay readable, never free text. */
-const STORED_ID = /^[a-z0-9-]{1,40}$/;
-
-/** Strict with `ids` (new checks); without (stored history), any well-shaped id passes. */
-export function parseHistoryCheck(
-	raw: unknown,
-	ids?: readonly string[],
-): HistoryCheck | null {
-	if (
-		!isRecord(raw) ||
-		!onlyKeys(raw, ["checkedAt", "services"]) ||
-		!isIso(raw.checkedAt) ||
-		!Array.isArray(raw.services)
-	) {
-		return null;
-	}
-	const seen = new Set<string>();
-	for (const s of raw.services) {
-		if (
-			!isRecord(s) ||
-			!onlyKeys(s, ["id", "state", "latencyMs"]) ||
-			typeof s.id !== "string" ||
-			!(ids ? ids.includes(s.id) : STORED_ID.test(s.id)) ||
-			seen.has(s.id) ||
-			typeof s.state !== "string" ||
-			!STATES.includes(s.state) ||
-			(s.latencyMs !== undefined &&
-				!(
-					Number.isInteger(s.latencyMs) &&
-					(s.latencyMs as number) >= 0
-				))
-		) {
-			return null;
-		}
-		seen.add(s.id);
-	}
-	return raw as unknown as HistoryCheck;
-}
-
-/** Stored day files keep checks for services since removed: they are ignored by rollups, not rejected. */
-export function parseHistoryDay(raw: unknown): HistoryDay | null {
-	if (
-		!isRecord(raw) ||
-		!onlyKeys(raw, ["version", "day", "checks"]) ||
-		raw.version !== 1 ||
-		typeof raw.day !== "string" ||
-		!DAY.test(raw.day) ||
-		!Array.isArray(raw.checks)
-	) {
-		return null;
-	}
-	for (const c of raw.checks) {
-		const check = parseHistoryCheck(c);
-		if (!check || dayOf(check.checkedAt) !== raw.day) {
-			return null;
-		}
-	}
-	return raw as unknown as HistoryDay;
 }
