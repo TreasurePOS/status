@@ -13,6 +13,8 @@ const { services } = JSON.parse(readFileSync("services.json", "utf8"));
 const report = {
 	version: 1,
 	checkedAt: new Date().toISOString(),
-	services: await checkServices(services, TIMEOUT_MS),
+	services: await checkServices(services, TIMEOUT_MS, (id, reason) => {
+		process.stdout.write(`${id} check failed: ${reason}\n`);
+	}),
 };
 writeFileSync("status.json", `${JSON.stringify(report)}\n`);

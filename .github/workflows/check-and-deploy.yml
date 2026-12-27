@@ -62,10 +62,12 @@ jobs:
             git worktree add --orphan -b data data
           fi
       - name: Check, record and save
-        # A degraded or clear report saves two checks a minute apart, so its
-        # incident opens or closes at once (it takes two alike). A rejected push
-        # means another writer got in first: take its tree, record again
-        # (recording is idempotent) and push, never overwrite.
+        # Checks 30 seconds apart until two agree (four at most). It takes two
+        # alike to open or close an incident, so a failure or a report opens one
+        # in this run, a recovery or a clear closes it, and a failure the
+        # recheck does not confirm opens none. A rejected push means another
+        # writer got in first: take its tree, record again (recording is
+        # idempotent) and push, never overwrite.
         run: |
           git -C data config user.name "Treasure status"
           git -C data config user.email "status@users.noreply.github.com"
@@ -87,13 +89,15 @@ jobs:
             done
             exit 1
           )
-          checks=1
-          case "$REPORT_STATE" in degraded | clear) checks=2 ;; esac
-          for n in $(seq "$checks"); do
-            if [ "$n" -gt 1 ]; then sleep 60; fi
+          previous=
+          for n in 1 2 3 4; do
+            if [ "$n" -gt 1 ]; then sleep 30; fi
             node check.mjs
             record
             save
+            states=$(jq -c '[.services[].state]' status.json)
+            if [ "$states" = "$previous" ]; then break; fi
+            previous=$states
           done
       - name: Assemble site
         run: |

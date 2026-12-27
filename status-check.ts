@@ -23,9 +23,23 @@ async function partsOf(res: Response): Promise<{ parts?: Parts }> {
 	}
 }
 
+/**
+ * The fetch error's code (ECONNREFUSED), else its name (TimeoutError). Never its
+ * message: the public repo's logs print this.
+ */
+function errorCode(error: unknown): string {
+	const { name, cause } = error as Error & { cause?: { code?: unknown } };
+	const code = cause?.code;
+	return typeof code === "string" && /^\w+$/.test(code) ? code : name;
+}
+
+/** Told of each failed attempt: the service and its HTTP status or error code. */
+type OnFailure = (id: string, reason: string) => void;
+
 async function check<Id extends string>(
 	{ id, url }: { id: Id; url: string },
 	timeoutMs: number,
+	onFailure?: OnFailure,
 ): Promise<CheckedService<Id>> {
 	const started = Date.now();
 	try {
@@ -37,11 +51,14 @@ async function check<Id extends string>(
 		});
 		const latencyMs = Date.now() - started;
 		const parts = await partsOf(res);
-		return res.ok
-			? { id, state: "up", latencyMs, ...parts }
-			: { id, state: "down", ...parts };
-	} catch {
+		if (res.ok) {
+			return { id, state: "up", latencyMs, ...parts };
+		}
+		onFailure?.(id, String(res.status));
+		return { id, state: "down", ...parts };
+	} catch (error) {
 		// Timeout, DNS and connection errors all mean the service did not answer.
+		onFailure?.(id, errorCode(error));
 		return { id, state: "down" };
 	}
 }
@@ -50,6 +67,9 @@ async function check<Id extends string>(
 export function checkServices<Id extends string>(
 	services: readonly { id: Id; url: string }[],
 	timeoutMs = 10_000,
+	onFailure?: OnFailure,
 ): Promise<CheckedService<Id>[]> {
-	return Promise.all(services.map((service) => check(service, timeoutMs)));
+	return Promise.all(
+		services.map((service) => check(service, timeoutMs, onFailure)),
+	);
 }
