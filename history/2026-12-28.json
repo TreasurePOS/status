@@ -1,0 +1,1 @@
+{"version":1,"day":"2026-12-28","checks":[{"checkedAt":"2026-12-28T00:02:53.851Z","services":[{"id":"pos","state":"up","latencyMs":290,"parts":{"db":true,"auth":true}},{"id":"vendor","state":"up","latencyMs":281,"parts":{"db":true,"auth":true}},{"id":"admin","state":"up","latencyMs":385,"parts":{"db":true,"auth":true}}]}]}
