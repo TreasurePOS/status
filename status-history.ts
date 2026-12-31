@@ -58,12 +58,18 @@ export const dayOf = (checkedAt: string): string => checkedAt.slice(0, 10);
 export const SIGN_IN_ID = "signin";
 const SIGN_IN_SOURCES: readonly string[] = ["pos", "vendor"];
 
-/** Adds a sign-in row, down if either app said so. None if neither said. */
+/** The real sign-in probe went live (release cc61b5d188); before, auth meant reachability. */
+const SIGN_IN_SINCE_MS = Date.parse("2026-12-31T20:40:00Z");
+
+/** Adds a sign-in row, down if either app said so. None if neither said, or before the probe. */
 export function withSignIn(check: HistoryCheck): HistoryCheck {
 	const answers = check.services.flatMap((s) =>
 		SIGN_IN_SOURCES.includes(s.id) && s.parts ? [s.parts.auth] : [],
 	);
-	if (answers.length === 0) {
+	if (
+		answers.length === 0 ||
+		Date.parse(check.checkedAt) < SIGN_IN_SINCE_MS
+	) {
 		return check;
 	}
 	const state = answers.every(Boolean) ? "up" : "down";
