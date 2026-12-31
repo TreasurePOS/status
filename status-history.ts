@@ -115,16 +115,25 @@ export function rollupDay(
 	return counts;
 }
 
-export function dayState(counts: DayCounts): DayState {
-	if (counts.up + counts.degraded + counts.down === 0) {
+/**
+ * A day's colour from its own checks, by the incident rule (confirmedStates):
+ * one failure is a blip beside up checks, but a day with no up check is not.
+ */
+export function dayState(
+	checks: readonly HistoryCheck[],
+	id: string,
+): DayState {
+	const rows = rowsFor(checks, id);
+	if (rows.length === 0) {
 		return "none";
 	}
-	// One bad check is a blip beside up checks, but a day with no up check at all is not.
-	const confirmed = (n: number) => n >= MIN_RUN || (n > 0 && counts.up === 0);
-	if (confirmed(counts.down)) {
+	const states = rows.some((r) => r.state === "up")
+		? confirmedStates(rows)
+		: rows.map((r) => r.state);
+	if (states.includes("down")) {
 		return "down";
 	}
-	return confirmed(counts.degraded + counts.down) ? "degraded" : "up";
+	return states.includes("degraded") ? "degraded" : "up";
 }
 
 /** Percent of checks up or degraded, floored to 2 decimals (never 100 with downtime). */
@@ -148,6 +157,14 @@ export function medianLatency(
 }
 
 type Row = { at: string; state: HistoryState };
+
+/** One service's checks as rows, oldest first. */
+function rowsFor(checks: readonly HistoryCheck[], id: string): Row[] {
+	return [...checks].sort(byCheckedAt).flatMap((c) => {
+		const row = c.services.find((s) => s.id === id);
+		return row ? [{ at: c.checkedAt, state: row.state }] : [];
+	});
+}
 
 /** Each row's state once confirmed: it changes only after MIN_RUN in a row. */
 function confirmedStates(rows: readonly Row[]): HistoryState[] {
@@ -214,17 +231,8 @@ export function deriveIncidents(
 	checks: readonly HistoryCheck[],
 	ids: readonly string[],
 ): HistoryIncident[] {
-	const sorted = [...checks].sort(byCheckedAt);
 	return ids
-		.flatMap((id) =>
-			incidentsFor(
-				id,
-				sorted.flatMap((c) => {
-					const row = c.services.find((s) => s.id === id);
-					return row ? [{ at: c.checkedAt, state: row.state }] : [];
-				}),
-			),
-		)
+		.flatMap((id) => incidentsFor(id, rowsFor(checks, id)))
 		.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
 }
 
@@ -255,7 +263,7 @@ export function buildSummary(
 			return {
 				id,
 				uptimePct: uptimePct(counts),
-				days: counts.map(dayState),
+				days: keys.map((k) => dayState(byDay.get(k)?.checks ?? [], id)),
 				counts: counts.map((c) => [c.up, c.degraded, c.down]),
 				latencyMs: keys.map((k) =>
 					medianLatency(byDay.get(k)?.checks ?? [], id),

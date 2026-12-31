@@ -33,13 +33,14 @@ function errorCode(error: unknown): string {
 	return typeof code === "string" && /^\w+$/.test(code) ? code : name;
 }
 
-/** Told of each failed attempt: the service and its HTTP status or error code. */
+/** Told of each failed attempt: the service and its HTTP status, "parts" or error code. */
 type OnFailure = (id: string, reason: string) => void;
 
 async function check<Id extends string>(
 	{ id, url }: { id: Id; url: string },
 	timeoutMs: number,
 	onFailure?: OnFailure,
+	retryDns = true,
 ): Promise<CheckedService<Id>> {
 	const started = Date.now();
 	try {
@@ -51,14 +52,21 @@ async function check<Id extends string>(
 		});
 		const latencyMs = Date.now() - started;
 		const parts = await partsOf(res);
-		if (res.ok) {
+		// Health answers 200 while sign-in is down, so the flags decide too.
+		const failed = parts.parts && !(parts.parts.db && parts.parts.auth);
+		if (res.ok && !failed) {
 			return { id, state: "up", latencyMs, ...parts };
 		}
-		onFailure?.(id, String(res.status));
+		onFailure?.(id, res.ok ? "parts" : String(res.status));
 		return { id, state: "down", ...parts };
 	} catch (error) {
+		const code = errorCode(error);
+		// A failed DNS lookup is usually the checker's own network: ask once more.
+		if (retryDns && (code === "ENOTFOUND" || code === "EAI_AGAIN")) {
+			return check({ id, url }, timeoutMs, onFailure, false);
+		}
 		// Timeout, DNS and connection errors all mean the service did not answer.
-		onFailure?.(id, errorCode(error));
+		onFailure?.(id, code);
 		return { id, state: "down" };
 	}
 }
