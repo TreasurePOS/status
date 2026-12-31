@@ -1,6 +1,10 @@
-// Import-free, erasable TypeScript: the public status repo copies this file next
+// Erasable TypeScript, importing only types: the public status repo copies this file next
 // to record.mjs and Node runs it as is. Holds only ids, timestamps, states and
 // latency numbers, never free text; readers validate with status-history-parse.ts.
+
+import type { HistoryIncident, HistorySummary } from "./status-history-types";
+
+export type * from "./status-history-types";
 
 export type HistoryState = "up" | "degraded" | "down";
 export type DayState = HistoryState | "none";
@@ -27,38 +31,6 @@ export interface HistoryDay {
 	checks: HistoryCheck[];
 }
 
-export interface HistoryIncident {
-	service: string;
-	state: "degraded" | "down";
-	startedAt: string;
-	/** null while open; the duration then runs to the service's last check. */
-	endedAt: string | null;
-	durationMs: number;
-}
-
-/** Checks that day that were up, degraded and down, in that order. */
-export type DayCountsRow = [up: number, degraded: number, down: number];
-
-export interface HistorySummaryService {
-	id: string;
-	uptimePct: number | null;
-	days: DayState[];
-	counts: DayCountsRow[];
-	/** Median response time per day in ms, null with no timed check. */
-	latencyMs: (number | null)[];
-}
-
-export interface HistorySummary {
-	version: 1;
-	generatedAt: string;
-	startDay: string; // the UTC day of days[0]
-	services: HistorySummaryService[];
-	/** Newest first. */
-	incidents: HistoryIncident[];
-	/** Every check of the last 24 hours, oldest first. */
-	recent: HistoryCheck[];
-}
-
 export type DayCounts = Record<HistoryState, number>;
 
 export const HISTORY_DAYS = 90;
@@ -81,6 +53,25 @@ export const historyDayFile = (day: string): string =>
 
 /** The UTC day of an ISO timestamp. */
 export const dayOf = (checkedAt: string): string => checkedAt.slice(0, 10);
+
+/** Sign-in is a component with no health URL: it is read from these apps' answers. */
+export const SIGN_IN_ID = "signin";
+const SIGN_IN_SOURCES: readonly string[] = ["pos", "vendor"];
+
+/** Adds a sign-in row, down if either app said so. None if neither said. */
+export function withSignIn(check: HistoryCheck): HistoryCheck {
+	const answers = check.services.flatMap((s) =>
+		SIGN_IN_SOURCES.includes(s.id) && s.parts ? [s.parts.auth] : [],
+	);
+	if (answers.length === 0) {
+		return check;
+	}
+	const state = answers.every(Boolean) ? "up" : "down";
+	return {
+		...check,
+		services: [...check.services, { id: SIGN_IN_ID, state }],
+	};
+}
 
 const byCheckedAt = (a: HistoryCheck, b: HistoryCheck) =>
 	Date.parse(a.checkedAt) - Date.parse(b.checkedAt);
@@ -239,7 +230,7 @@ export function deriveIncidents(
 /**
  * The 90-day window ending on the UTC day of `now`: a state per service per day,
  * the uptime over the window, the incidents that touched it and the last day's
- * checks in full.
+ * checks in full. Sign-in is added when `ids` holds an app it is read from.
  */
 export function buildSummary(
 	days: readonly HistoryDay[],
@@ -250,13 +241,18 @@ export function buildSummary(
 	const keys = Array.from({ length: HISTORY_DAYS }, (_, i) =>
 		dayOf(new Date(endMs + (i + 1 - HISTORY_DAYS) * DAY_MS).toISOString()),
 	);
-	const byDay = new Map(days.map((d) => [d.day, d]));
+	const byDay = new Map(
+		days.map((d) => [d.day, { ...d, checks: d.checks.map(withSignIn) }]),
+	);
+	const components = ids.some((id) => SIGN_IN_SOURCES.includes(id))
+		? [...ids, SIGN_IN_ID]
+		: ids;
 	const inWindow = keys.flatMap((k) => byDay.get(k)?.checks ?? []);
 	return {
 		version: 1,
 		generatedAt: now.toISOString(),
 		startDay: keys[0] ?? "",
-		services: ids.map((id) => {
+		services: components.map((id) => {
 			const counts = keys.map((k) =>
 				rollupDay(byDay.get(k)?.checks ?? [], id),
 			);
@@ -270,12 +266,15 @@ export function buildSummary(
 				),
 			};
 		}),
-		incidents: deriveIncidents(inWindow, ids).slice(0, MAX_INCIDENTS),
+		incidents: deriveIncidents(inWindow, components).slice(
+			0,
+			MAX_INCIDENTS,
+		),
 		recent: inWindow
 			.filter((c) => now.getTime() - Date.parse(c.checkedAt) <= DAY_MS)
 			.map((c) => ({
 				checkedAt: c.checkedAt,
-				services: c.services.filter((s) => ids.includes(s.id)),
+				services: c.services.filter((s) => components.includes(s.id)),
 			})),
 	};
 }
